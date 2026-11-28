@@ -22,9 +22,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  // Lenis smooth scrolling (disabled for reduced motion; native touch scrolling kept on mobile)
+  // Lenis smooth scrolling: desktop mouse/trackpad only. Phones and tablets keep fully
+  // native scrolling (no extra rAF loop, no interference with momentum or overlays).
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.95, smoothWheel: true, syncTouch: false });
     lenisRef.current = lenis;
     let raf = 0;
@@ -33,8 +34,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
+    const stop = () => lenis.stop();
+    const start = () => lenis.start();
+    addEventListener("scroll-lock", stop);
+    addEventListener("scroll-unlock", start);
     return () => {
       cancelAnimationFrame(raf);
+      removeEventListener("scroll-lock", stop);
+      removeEventListener("scroll-unlock", start);
       lenis.destroy();
       lenisRef.current = null;
     };

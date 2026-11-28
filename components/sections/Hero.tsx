@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useTransform } from "motion/react";
 import { profile } from "@/lib/data/profile";
 import { Magnetic } from "@/components/ui/motion";
@@ -16,6 +16,16 @@ export function Hero({ portrait }: { portrait: string | null }) {
   const yMobileImg = useTransform(scrollYProgress, [0, 1], ["0%", "22%"]);
   const scaleMobileImg = useTransform(scrollYProgress, [0, 1], [1.04, 1.16]);
   const fade = useTransform(scrollYProgress, [0, 0.75], [1, 0]);
+  // Scroll-linked parallax only on desktop: on phones JS-driven transforms trail native
+  // momentum scrolling by a frame and read as jitter.
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    const mq = matchMedia("(min-width: 1024px) and (pointer: fine)");
+    const on = () => setDesktop(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
 
   const line1 = ["Building", "Value", "Through"];
   const line2 = ["Strategic", "Procurement."];
@@ -28,7 +38,7 @@ export function Hero({ portrait }: { portrait: string | null }) {
       <div className="relative h-[64svh] min-h-[420px] w-full overflow-hidden lg:hidden">
         <motion.div
           className="absolute inset-0"
-          style={{ y: yMobileImg, scale: scaleMobileImg }}
+          style={desktop ? { y: yMobileImg, scale: scaleMobileImg } : { scale: 1.04 }}
           initial={{ opacity: 0, filter: "blur(8px)" }}
           animate={{ opacity: 1, filter: "blur(0px)" }}
           transition={{ duration: 1.4, delay: 0.9, ease: EASE }}
@@ -54,7 +64,7 @@ export function Hero({ portrait }: { portrait: string | null }) {
       </div>
 
       <div className="relative mx-auto -mt-36 grid w-full max-w-[1400px] items-center gap-14 px-5 sm:-mt-44 sm:px-8 lg:mt-0 lg:grid-cols-[1.25fr_0.75fr] lg:gap-10 lg:px-12">
-        <motion.div style={{ y: yText, opacity: fade }}>
+        <motion.div style={desktop ? { y: yText, opacity: fade } : undefined}>
           <motion.p
             className="eyebrow mb-5 flex items-center gap-3 lg:mb-7"
             initial={{ opacity: 0, x: -16 }}
@@ -243,16 +253,18 @@ function Backdrop() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
       <div className="absolute inset-0 hidden bg-[linear-gradient(to_right,rgba(243,237,226,0.035)_1px,transparent_1px)] bg-[size:calc(100%/6)_100%] [mask-image:linear-gradient(to_bottom,black,transparent_85%)] lg:block" />
+      {/* Radial gradients are already soft, so no CSS blur filter (very costly on phones). Drift only on desktop. */}
       <motion.div
-        className="absolute -top-[20%] left-[8%] h-[70vmax] w-[70vmax] rounded-full bg-[radial-gradient(circle,rgba(205,176,122,0.13),transparent_62%)] blur-2xl"
+        className="absolute -top-[20%] left-[8%] hidden h-[70vmax] w-[70vmax] rounded-full bg-[radial-gradient(circle,rgba(205,176,122,0.13),transparent_62%)] lg:block"
         animate={{ x: ["0%", "8%", "-4%", "0%"], y: ["0%", "6%", "10%", "0%"] }}
         transition={{ duration: 26, repeat: Infinity, ease: "easeInOut" }}
       />
       <motion.div
-        className="absolute -bottom-[30%] right-[-10%] h-[60vmax] w-[60vmax] rounded-full bg-[radial-gradient(circle,rgba(165,129,79,0.12),transparent_60%)] blur-2xl"
+        className="absolute -bottom-[30%] right-[-10%] hidden h-[60vmax] w-[60vmax] rounded-full bg-[radial-gradient(circle,rgba(165,129,79,0.12),transparent_60%)] lg:block"
         animate={{ x: ["0%", "-8%", "3%", "0%"], y: ["0%", "-6%", "4%", "0%"] }}
         transition={{ duration: 30, repeat: Infinity, ease: "easeInOut" }}
       />
+      <div className="absolute inset-x-0 top-0 h-[70%] bg-[radial-gradient(ellipse_at_30%_0%,rgba(205,176,122,0.10),transparent_65%)] lg:hidden" />
       <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-ink" />
     </div>
   );

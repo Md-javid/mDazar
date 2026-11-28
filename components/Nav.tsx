@@ -1,21 +1,49 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { nav, profile } from "@/lib/data/profile";
+import { lockScroll, unlockScroll } from "@/lib/scroll-lock";
 
 export function Nav() {
-  const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("");
 
-  useMotionValueEvent(scrollY, "change", (y) => {
-    const prev = scrollY.getPrevious() ?? 0;
-    setScrolled(y > 40);
-    setHidden(y > 500 && y > prev && !open);
-  });
+  const openRef = useRef(open);
+  openRef.current = open;
+
+  // Hide-on-scroll with a dead zone: only toggles after a deliberate 24px move in one
+  // direction, so momentum scrolling and edge bounce on phones can't make the bar flicker.
+  useEffect(() => {
+    let anchor = window.scrollY;
+    let isHidden = false;
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const y = Math.max(0, window.scrollY);
+      setScrolled(y > 40);
+      if (openRef.current || y < 400) {
+        anchor = y;
+        if (isHidden) setHidden((isHidden = false));
+        return;
+      }
+      const delta = y - anchor;
+      if (delta > 24 && !isHidden) setHidden((isHidden = true));
+      else if (delta < -24 && isHidden) setHidden((isHidden = false));
+      if ((isHidden && delta > 0) || (!isHidden && delta < 0) || Math.abs(delta) > 24) anchor = y;
+    };
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    };
+    update();
+    addEventListener("scroll", onScroll, { passive: true });
+    return () => removeEventListener("scroll", onScroll);
+  }, []);
 
   // Active section highlighting
   useEffect(() => {
@@ -29,19 +57,27 @@ export function Nav() {
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
+    if (!open) return;
+    lockScroll();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
+    return () => {
+      unlockScroll();
+      removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
   return (
     <>
-      <motion.header
-        animate={{ y: hidden ? "-110%" : "0%" }}
-        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-        className={`fixed inset-x-0 top-0 z-[77] transition-[background-color,border-color,backdrop-filter] duration-500 ${
-          scrolled ? "border-b border-white/[0.06] bg-ink/70 backdrop-blur-xl" : "border-b border-transparent"
+      <header
+        className={`fixed inset-x-0 top-0 z-[77] transform-gpu transition-[transform,background-color,border-color] duration-500 ease-[cubic-bezier(.16,1,.3,1)] ${
+          hidden && !open ? "-translate-y-full" : "translate-y-0"
+        } ${
+          open
+            ? "border-b border-transparent bg-transparent"
+            : scrolled
+              ? "border-b border-white/[0.06] bg-ink/90 lg:bg-ink/70 lg:backdrop-blur-xl"
+              : "border-b border-transparent"
         }`}
       >
         <nav aria-label="Primary" className="mx-auto flex h-[72px] max-w-[1400px] items-center justify-between px-5 sm:px-8 lg:px-12">
@@ -80,14 +116,14 @@ export function Nav() {
               aria-expanded={open}
               aria-controls="mobile-menu"
               aria-label={open ? "Close menu" : "Open menu"}
-              className="relative flex h-11 w-11 items-center justify-center rounded-full border border-white/10 lg:hidden"
+              className="relative flex h-11 w-11 touch-manipulation items-center justify-center rounded-full border border-white/10 bg-ink/40 [-webkit-tap-highlight-color:transparent] lg:hidden"
             >
               <span className={`absolute h-px w-5 bg-ivory transition-transform duration-500 ${open ? "rotate-45" : "-translate-y-[4px]"}`} />
               <span className={`absolute h-px w-5 bg-ivory transition-transform duration-500 ${open ? "-rotate-45" : "translate-y-[4px]"}`} />
             </button>
           </div>
         </nav>
-      </motion.header>
+      </header>
 
       <AnimatePresence>
         {open && (
@@ -96,19 +132,19 @@ export function Nav() {
             role="dialog"
             aria-modal="true"
             aria-label="Site navigation"
-            className="fixed inset-0 z-[76] flex flex-col bg-ink/95 px-6 pb-10 pt-28 backdrop-blur-2xl lg:hidden"
-            initial={{ clipPath: "circle(0% at calc(100% - 44px) 36px)" }}
-            animate={{ clipPath: "circle(150% at calc(100% - 44px) 36px)" }}
-            exit={{ clipPath: "circle(0% at calc(100% - 44px) 36px)" }}
-            transition={{ duration: 0.7, ease: [0.76, 0, 0.24, 1] }}
+            className="fixed inset-0 z-[76] flex flex-col overflow-y-auto overscroll-contain bg-ink px-6 pb-10 pt-28 lg:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
           >
             <ul className="flex flex-col gap-1">
               {nav.map((n, i) => (
                 <motion.li
                   key={n.href}
-                  initial={{ opacity: 0, y: 24 }}
+                  initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.15 + i * 0.05, duration: 0.7 }}
+                  transition={{ delay: 0.06 + i * 0.04, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
                 >
                   <a
                     href={n.href}

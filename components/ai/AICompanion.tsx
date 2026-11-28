@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useDragControls, useMotionValue } from "motion/react";
+import { lockScroll, unlockScroll } from "@/lib/scroll-lock";
 
 type Source = { n: number; title: string; heading: string; source: string };
 type Msg = {
@@ -70,11 +71,11 @@ export function AICompanion() {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     addEventListener("keydown", onKey);
     // Lock page scroll for the mobile drawer
-    if (isMobile) document.body.style.overflow = "hidden";
+    if (isMobile) lockScroll();
     return () => {
       clearTimeout(t);
       removeEventListener("keydown", onKey);
-      if (isMobile) document.body.style.overflow = "";
+      if (isMobile) unlockScroll();
     };
   }, [open, isMobile]);
 
@@ -211,7 +212,7 @@ export function AICompanion() {
             {isMobile && (
               <motion.div
                 key="scrim"
-                className="fixed inset-0 z-[79] bg-black/60 backdrop-blur-sm"
+                className="fixed inset-0 z-[79] bg-black/70"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -234,7 +235,7 @@ export function AICompanion() {
               onDragEnd={(_, info) => {
                 if (info.offset.y > 120) setOpen(false);
               }}
-              className={`fixed z-[80] flex flex-col overflow-hidden border border-white/10 bg-[#0e0e0f]/95 shadow-[0_40px_120px_-20px_rgba(0,0,0,0.8)] backdrop-blur-2xl ${
+              className={`fixed z-[80] flex flex-col overflow-hidden border border-white/10 bg-[#0e0e0f] shadow-[0_40px_120px_-20px_rgba(0,0,0,0.8)] sm:bg-[#0e0e0f]/95 sm:backdrop-blur-2xl ${
                 isMobile
                   ? "inset-x-0 bottom-0 h-[88svh] rounded-t-[20px]"
                   : "bottom-6 right-6 h-[min(680px,calc(100vh-48px))] w-[420px] origin-bottom-right rounded-[6px]"

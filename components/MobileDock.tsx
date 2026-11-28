@@ -86,22 +86,20 @@ export function MobileDock() {
         show ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-[140%] opacity-0"
       }`}
     >
-      <div className="relative flex items-center rounded-[22px] border border-white/10 bg-[#121212]/80 px-2 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.9)] backdrop-blur-2xl">
+      {/* Solid surface (no backdrop-filter): blur over moving content re-renders every frame on phones and shimmers. */}
+      <div className="relative flex transform-gpu items-center rounded-[22px] border border-white/10 bg-[#141414]/[0.97] px-2 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.9)]">
         {left.map(link)}
         <div className="flex w-20 shrink-0 justify-center">
           <button
             type="button"
             onClick={() => dispatchEvent(new Event("open-ai-assistant"))}
             aria-label="Ask Mohamed's AI assistant"
-            className="relative -mt-7 flex h-[60px] w-[60px] items-center justify-center rounded-full active:scale-95"
+            className="relative -mt-7 flex h-[60px] w-[60px] touch-manipulation items-center justify-center rounded-full transition-transform duration-200 [-webkit-tap-highlight-color:transparent] active:scale-95"
           >
-            <span className="absolute -inset-1.5 rounded-full bg-champagne/25 blur-lg" />
+            {/* Static glow + sheen: no infinite animation inside the fixed bar */}
+            <span className="absolute -inset-1.5 rounded-full bg-[radial-gradient(circle,rgba(205,176,122,0.35),transparent_70%)]" />
             <span className="absolute inset-0 overflow-hidden rounded-full border border-champagne/60 bg-[radial-gradient(circle_at_35%_30%,#f6e6c4_0%,#cdb07a_30%,#7b5c33_65%,#1a1610_100%)] shadow-[inset_0_-6px_14px_rgba(0,0,0,0.5)]">
-              <motion.span
-                className="absolute -inset-1/2 bg-[conic-gradient(from_0deg,transparent,rgba(255,255,255,0.4),transparent_40%)]"
-                animate={{ rotate: 360 }}
-                transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
-              />
+              <span className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.35)_0%,transparent_45%)]" />
             </span>
             <span className="relative font-serif text-[17px] italic text-ink/85">Ask</span>
           </button>
