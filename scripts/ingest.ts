@@ -38,7 +38,12 @@ async function main() {
   console.log(`\nEmbedded ${rows.length} chunks with ${embedder.name} -> ${store.name}`);
 }
 
+const soft = process.argv.includes("--soft");
 main().catch((e) => {
-  console.error(e);
+  console.error("[rag:ingest]", (e as Error).message);
+  if (soft) {
+    console.warn("[rag:ingest] continuing without a vector index; keyword retrieval will be used.");
+    process.exit(0);
+  }
   process.exit(1);
 });

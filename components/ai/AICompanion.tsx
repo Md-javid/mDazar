@@ -408,17 +408,18 @@ function Bubble({ role, children, error }: { role: "user" | "assistant"; childre
 /** Minimal formatting: "- " bullets, **bold**, and [n] citation chips. No HTML injection. */
 function Formatted({ text }: { text: string }) {
   const inline = (s: string, k: string) =>
-    s.split(/(\*\*[^*]+\*\*|\[\d+\])/g).map((part, i) => {
+    s.split(/(\*\*[^*]+\*\*|\[\d+(?:\s*,\s*\d+)*\])/g).map((part, i) => {
       if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={k + i} className="font-semibold text-ivory">{part.slice(2, -2)}</strong>;
-      if (/^\[\d+\]$/.test(part))
+      if (/^\[\d+(?:\s*,\s*\d+)*\]$/.test(part))
         return (
           <sup key={k + i} className="ml-0.5 text-[10px] text-champagne">
-            {part}
+            [{part.slice(1, -1).replace(/\s+/g, "")}]
           </sup>
         );
       return part;
     });
-  const lines = text.split("\n");
+  // Drop a trailing line that only repeats citations (e.g. "[1] [2] [5]")
+  const lines = text.replace(/\n+\s*(\[\d+(?:\s*,\s*\d+)*\]\s*)+$/, "").split("\n");
   return (
     <>
       {lines.map((l, i) =>

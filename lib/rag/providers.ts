@@ -17,9 +17,11 @@ export async function loadChunks(): Promise<Chunk[]> {
 
 /* ───────────────────────── Embedding provider ───────────────────────── */
 
+export type EmbedKind = "query" | "document";
+
 export interface EmbeddingProvider {
   name: string;
-  embed(texts: string[]): Promise<number[][]>;
+  embed(texts: string[], kind?: EmbedKind): Promise<number[][]>;
 }
 
 /**
@@ -57,29 +59,42 @@ function openAIEmbeddings(): EmbeddingProvider | null {
   };
 }
 
-/** Google Gemini embeddings (batchEmbedContents), reduced to 1536 dimensions. */
+/**
+ * Google Gemini embeddings (embedContent), reduced to 1536 dimensions to match the schema.
+ * Documents and questions are tagged with their task type, which Gemini uses to improve retrieval.
+ */
 function geminiEmbeddings(): EmbeddingProvider | null {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return null;
   const model = process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001";
+  const one = async (text: string, kind: EmbedKind, attempt = 0): Promise<number[]> => {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:embedContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        model: `models/${model}`,
+        content: { parts: [{ text }] },
+        taskType: kind === "query" ? "RETRIEVAL_QUERY" : "RETRIEVAL_DOCUMENT",
+        outputDimensionality: 1536,
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (res.status === 429 && attempt < 4) {
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      return one(text, kind, attempt + 1);
+    }
+    if (!res.ok) throw new Error(`Gemini embedding request failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
+    const json = (await res.json()) as { embedding: { values: number[] } };
+    return json.embedding.values;
+  };
   return {
     name: `gemini:${model}`,
-    async embed(texts) {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:batchEmbedContents`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({
-          requests: texts.map((text) => ({
-            model: `models/${model}`,
-            content: { parts: [{ text }] },
-            outputDimensionality: 1536,
-          })),
-        }),
-        signal: AbortSignal.timeout(20000),
-      });
-      if (!res.ok) throw new Error(`Gemini embedding request failed (${res.status})`);
-      const json = (await res.json()) as { embeddings: { values: number[] }[] };
-      return json.embeddings.map((e) => e.values);
+    async embed(texts, kind = "document") {
+      const out: number[][] = [];
+      for (let i = 0; i < texts.length; i += 5) {
+        out.push(...(await Promise.all(texts.slice(i, i + 5).map((t) => one(t, kind)))));
+      }
+      return out;
     },
   };
 }
@@ -187,7 +202,7 @@ export async function retrieve(query: string, k = 5): Promise<{ chunks: ScoredCh
     const store = getSupabaseStore() ?? ((await hasLocalIndex()) ? getLocalStore() : null);
     if (store) {
       try {
-        const [qe] = await embedder.embed([query]);
+        const [qe] = await embedder.embed([query], "query");
         const semantic = await store.query(qe, k);
         // Reciprocal-rank fusion of semantic + keyword results
         const fused = new Map<string, ScoredChunk>();

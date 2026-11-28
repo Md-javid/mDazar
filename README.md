@@ -61,7 +61,7 @@ npm run build && npm start
 | Purpose | Service | Environment variables |
 |---|---|---|
 | AI-written answers | Anthropic Claude | `ANTHROPIC_API_KEY`, optional `ANTHROPIC_MODEL` (default `claude-opus-5-5`) |
-| AI-written answers (alternative) | Google Gemini | `GEMINI_API_KEY`, optional `GEMINI_MODEL` (default `gemini-2.5-flash`); `AI_PROVIDER=gemini` to prefer it when both keys are set |
+| AI-written answers (alternative) | Google Gemini | `GEMINI_API_KEY`, optional `GEMINI_MODEL` (default `gemini-3.5-flash`, with automatic fail-over to lighter Flash models when busy); `AI_PROVIDER=gemini` to prefer it when both keys are set |
 | Semantic embeddings | OpenAI (or compatible) **or Gemini** | `OPENAI_API_KEY` / `EMBEDDING_MODEL` / `EMBEDDING_BASE_URL`, or `GEMINI_API_KEY` + `GEMINI_EMBEDDING_MODEL`; force with `EMBEDDING_PROVIDER` |
 | Vector database | Supabase (Postgres + pgvector) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
 | Contact form email | Resend | `RESEND_API_KEY`, `CONTACT_FROM_EMAIL`, `CONTACT_TO_EMAIL` |

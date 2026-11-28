@@ -78,12 +78,13 @@ export function MobileDock() {
   };
 
   return (
-    <motion.nav
+    <nav
       aria-label="Quick navigation"
-      initial={{ y: 120, opacity: 0 }}
-      animate={show ? { y: 0, opacity: 1 } : { y: 120, opacity: 0 }}
-      transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[74] sm:hidden"
+      // CSS transition (not a JS animation): it always completes, even if the tab was
+      // backgrounded mid-animation, so the dock can never get stuck half off-screen.
+      className={`fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[74] transition-[transform,opacity] duration-700 ease-[cubic-bezier(.16,1,.3,1)] sm:hidden ${
+        show ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-[140%] opacity-0"
+      }`}
     >
       <div className="relative flex items-center rounded-[22px] border border-white/10 bg-[#121212]/80 px-2 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.9)] backdrop-blur-2xl">
         {left.map(link)}
@@ -107,6 +108,6 @@ export function MobileDock() {
         </div>
         {right.map(link)}
       </div>
-    </motion.nav>
+    </nav>
   );
 }

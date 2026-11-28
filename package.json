@@ -9,8 +9,9 @@
     "start": "next start",
     "lint": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "rag:ingest": "tsx scripts/ingest.ts",
-    "rag:query": "tsx scripts/query.ts"
+    "rag:ingest": "node --env-file-if-exists=.env.local --import tsx scripts/ingest.ts",
+    "rag:query": "node --env-file-if-exists=.env.local --import tsx scripts/query.ts",
+    "prebuild": "node --env-file-if-exists=.env.local --import tsx scripts/ingest.ts --soft"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
