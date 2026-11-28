@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #09090a;
+  --color-coal: #111113;
+  --color-graphite: #18181b;
+  --color-ivory: #f3ede2;
+  --color-sand: #cfc6b6;
+  --color-mist: #9b958a;
+  --color-champagne: #cdb07a;
+  --color-bronze: #a5814f;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-cormorant), ui-serif, Georgia, serif;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  color-scheme: dark;
+  --line: rgba(243, 237, 226, 0.09);
+  --line-strong: rgba(243, 237, 226, 0.18);
+}
+
+html {
+  background: var(--color-ink);
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 88px;
+}
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+body {
+  background: var(--color-ink);
+  color: var(--color-ivory);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+  text-rendering: optimizeLegibility;
+}
+
+::selection { background: rgba(205, 176, 122, 0.35); color: #fff; }
+
+/* Custom cursor: hide the native one only on fine pointers when enabled */
+html.has-custom-cursor, html.has-custom-cursor * { cursor: none !important; }
+html.has-custom-cursor input, html.has-custom-cursor textarea { cursor: text !important; }
+
+:focus-visible {
+  outline: 1.5px solid var(--color-champagne);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.hairline { border-color: var(--line); }
+@layer components {
+.text-gold {
+  background: linear-gradient(100deg, #e9d6ad 0%, #cdb07a 45%, #9d7a4a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* Italic serif glyphs overhang their box; extend the painted area so swashes and
+     descenders are never clipped, then cancel the extra space with negative margins. */
+  padding: 0.06em 0.12em 0.14em;
+  margin: -0.06em -0.12em -0.14em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Word-reveal mask: generous inner padding (cancelled by negative margins) so italic
+   overhangs, ascenders and descenders stay visible while the word slides in. */
+.mask-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding: 0.1em 0.14em 0.22em;
+  margin: -0.1em -0.14em -0.22em;
+}
+}
+
+.eyebrow {
+  font-size: 0.7rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--color-champagne);
+}
+.glass {
+  background: linear-gradient(180deg, rgba(28, 27, 26, 0.72), rgba(16, 16, 17, 0.78));
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--line);
+}
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Animated underline links */
+.link-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 100% 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.6s var(--ease-out-expo);
+}
+.link-underline:hover, .link-underline:focus-visible {
+  background-size: 100% 1px;
+  background-position: 0 100%;
+}
+
+.marquee-track { animation: marquee 38s linear infinite; }
+.marquee-reverse { animation-direction: reverse; animation-duration: 44s; }
+@keyframes marquee { from { transform: translate3d(0,0,0); } to { transform: translate3d(-50%,0,0); } }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
